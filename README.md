@@ -66,13 +66,13 @@ v1.2는 마이바찌 타법 6개와 롤처리 타법 2개, 가정(무엇으로 �
 | `MeasureStyleGraph(MeasureInput, style, loosening)` | 타법 하나의 그래프: 노트마다 시각, 치는 손, 피지컬·리딩·최종 값. `loosening`은 뭉개기(`MashJudgements`의 순번)와 모노버즈 여부이고, `StyleGoals`의 `mashes`·`buzzes`가 목표의 값을 낸 것을 알려 준다 |
 | `CheckMeasurable(MeasureInput)` | 잴 수 있는지와 못 재는 이유 |
 | `ReadParameters(std::istream&)`, `NamedValues(file)`, `SettingsText(file)` | 설정값을 글자에서 읽기, 이름과 값의 목록, 설정값 전체의 글자(같은 글자면 모든 채보를 같게 잰다) |
-| `ScaleFor(file.level).LevelOf(급)`, `file.stars.LevelOf(풀콤보 급)` | 급 → 레벨, 풀콤보 급 → SR식 값 |
+| `ScaleFor(file.level).LevelOf(급)`, `file.stars.LevelOf(급)` | 급 → 레벨, 급 → SR 스케일(어느 목표의 급에도 같은 식) |
 
 - `MeasureInput`은 채보(`ChartInput`), 그 플레이의 판정 범위(`JudgementWindows`: 良·可의 한쪽 폭 ms), 설정값(`ParameterFile`), `std::stop_token`이다.
 - 결과의 `end`(`MeasureEnd`)가 `Measured`일 때만 값이 있다. `Stopped`(멈춤 요청), `OtherMode`(Taiko가 아님),
   `NotesOutOfOrder`(노트가 시간 순서가 아님), `UnusableNumbers`(설정값을 함께 쓸 수 없음)면 값이 비어 있다.
 - 멈춤 요청은 노트 256개마다 본다(몇 ms 안).
-- 목표는 `Goals`(퍼펙트, 풀콤보, 99%, 96%, 90%, 85%)이고 `StyleGoals`의 값은 그 순서다. SR식 값은 풀콤보(`StarGoal`)에서 낸다.
+- 목표는 `Goals`(퍼펙트, 풀콤보, 99%, 96%, 90%, 85%)이고 `StyleGoals`의 값은 그 순서다. 이 프로그램의 보고서는 SR식 값을 풀콤보(`StarGoal`)에서 낸다. 게임은 고른 목표의 급에 같은 식을 쓴다(풀콤보일 때만 osu! SR에 가깝고 쉬운 목표일수록 낮다).
 - 캐시 키: `MeasureVersion`, `SettingsText(file)`, 판정 범위, 채보의 노트. 채보의 HP는 지금 어느 목표도 쓰지 않는다.
 - 파일은 `Core`가 열지 않는다. 설정 파일은 부르는 쪽이 열어 `ReadParameters`에 넘긴다(`Console/Main.cpp`의 `ReadParameterFile`).
 
