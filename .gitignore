@@ -1,0 +1,8 @@
+.vs/
+bin/
+build/
+out/
+*.user
+*.suo
+# Local builds of earlier versions; a version is a tag here.
+Releases/

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals"><VCProjectVersion>17.0</VCProjectVersion><Keyword>Win32Proj</Keyword><ProjectGuid>{E1111111-1111-4111-8111-111111111111}</ProjectGuid><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration"><ConfigurationType>StaticLibrary</ConfigurationType><PlatformToolset>v143</PlatformToolset><CharacterSet>Unicode</CharacterSet><UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries><UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup><OutDir>$(ProjectDir)bin\$(Platform)\$(Configuration)\</OutDir><IntDir>$(ProjectDir)build\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir></PropertyGroup>
+  <ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(ProjectDir)Core;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="Core\DifficultyInput.h" />
+    <ClInclude Include="Core\OneHandParameters.h" />
+    <ClInclude Include="Core\OneHandDifficulty.h" />
+    <ClCompile Include="Core\OneHandDifficulty.cpp" />
+    <ClInclude Include="Core\NoteTiming.h" />
+    <ClInclude Include="Core\ReadingDifficulty.h" />
+    <ClCompile Include="Core\ReadingDifficulty.cpp" />
+    <ClInclude Include="Core\PlayStyle.h" />
+    <ClCompile Include="Core\PlayStyle.cpp" />
+    <ClInclude Include="Core\DoubleStrokes.h" />
+    <ClInclude Include="Core\MonoBuzz.h" />
+    <ClCompile Include="Core\DoubleStrokes.cpp" />
+    <ClCompile Include="Core\MonoBuzz.cpp" />
+    <ClInclude Include="Core\StyleDifficulty.h" />
+    <ClCompile Include="Core\StyleDifficulty.cpp" />
+    <ClInclude Include="Core\GoalDifficulty.h" />
+    <ClCompile Include="Core\GoalDifficulty.cpp" />
+    <ClInclude Include="Core\LevelScale.h" />
+    <ClInclude Include="Core\Version.h" />
+    <ClCompile Include="Core\LevelScale.cpp" />
+    <ClInclude Include="Core\JudgementWindows.h" />
+    <ClInclude Include="Core\TextFields.h" />
+    <ClInclude Include="Core\ParameterFile.h" />
+    <ClCompile Include="Core\ParameterFile.cpp" />
+    <ClInclude Include="Core\ChartMeasure.h" />
+    <ClCompile Include="Core\ChartMeasure.cpp" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
