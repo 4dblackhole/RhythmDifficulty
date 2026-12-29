@@ -92,7 +92,7 @@ namespace rhythm_difficulty
         std::string_view key;
         // The widest mash the goal allows.
         MashJudgement widest;
-        double (*skill)(std::span<const double> difficulties, const GoalParameters &parameters){};
+        double (*skill)(const HitLoads &hits, const GoalParameters &parameters){};
         // An accuracy goal: the share of the hits that is not failed (GoalParameters::accuracyShare for `skill`).
         std::optional<double> share;
     };
@@ -111,7 +111,9 @@ namespace rhythm_difficulty
     inline constexpr std::size_t StarGoal = 1;
     static_assert(Goals[StarGoal].key == "full_combo");
 
-    // The skill `goal` asks for, from one value per hit in the order of the hits (GoalDifficulty.h).
+    // The skill `goal` asks for, from one value per hit in the order of the hits or from what they ask
+    // (GoalDifficulty.h).
+    [[nodiscard]] double SkillFor(const Goal &goal, const HitLoads &hits, const GoalParameters &parameters);
     [[nodiscard]] double SkillFor(const Goal &goal, std::span<const double> values, const GoalParameters &parameters);
 
     // The skill each goal asks of one way of playing, in the order of Goals.

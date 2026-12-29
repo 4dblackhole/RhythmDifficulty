@@ -4,6 +4,7 @@
 #include "ReadingDifficulty.h"
 #include "ReadingTests.h"
 #include "GoalTests.h"
+#include "HandLoadTests.h"
 #include "StrokeTests.h"
 #include "StyleTests.h"
 #include "ReportWriter.h"
@@ -733,6 +734,8 @@ int main()
     for (auto &test : StyleTests())
         tests.push_back(std::move(test));
     for (auto &test : StrokeTests())
+        tests.push_back(std::move(test));
+    for (auto &test : HandLoadTests())
         tests.push_back(std::move(test));
     for (auto &test : GoalTests())
         tests.push_back(std::move(test));

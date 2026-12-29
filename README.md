@@ -72,6 +72,8 @@ v1.2는 마이바찌 타법 6개와 롤처리 타법 2개, 가정(무엇으로 �
 - 결과의 `end`(`MeasureEnd`)가 `Measured`일 때만 값이 있다. `Stopped`(멈춤 요청), `OtherMode`(Taiko가 아님),
   `NotesOutOfOrder`(노트가 시간 순서가 아님), `UnusableNumbers`(설정값을 함께 쓸 수 없음)면 값이 비어 있다.
 - 멈춤 요청은 노트 256개마다 본다(몇 ms 안).
+- 시간은 노트 수 × 아직 손에 피로를 남기는 앞 노트의 수에 비례한다. 타법 26개가 같은 손 배정을 많이 나누어 가지므로 같은 손은 한 번만 잰다(`HandLevels`).
+- 앞 노트의 긴 피로는 CPU에 AVX2가 있으면 네 노트씩, 없으면 하나씩 더한다(`AgedLoads`). 더하는 순서가 같아 어느 CPU에서나 값이 끝자리까지 같다.
 - 목표는 `Goals`(퍼펙트, 풀콤보, 99%, 96%, 90%, 85%)이고 `StyleGoals`의 값은 그 순서다. 이 프로그램의 보고서는 SR식 값을 풀콤보(`StarGoal`)에서 낸다. 게임은 고른 목표의 급에 같은 식을 쓴다(풀콤보일 때만 osu! SR에 가깝고 쉬운 목표일수록 낮다).
 - 캐시 키: `MeasureVersion`, `SettingsText(file)`, 판정 범위, 채보의 노트. 채보의 HP는 지금 어느 목표도 쓰지 않는다.
 - 파일은 `Core`가 열지 않는다. 설정 파일은 부르는 쪽이 열어 `ReadParameters`에 넘긴다(`Console/Main.cpp`의 `ReadParameterFile`).

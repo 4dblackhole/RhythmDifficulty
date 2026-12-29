@@ -24,6 +24,14 @@
     <ClInclude Include="Core\MonoBuzz.h" />
     <ClCompile Include="Core\DoubleStrokes.cpp" />
     <ClCompile Include="Core\MonoBuzz.cpp" />
+    <ClInclude Include="Core\LoadCurve.h" />
+    <ClCompile Include="Core\LoadCurve.cpp" />
+    <ClInclude Include="Core\AgedLoads.h" />
+    <ClCompile Include="Core\AgedLoads.cpp" />
+    <ClInclude Include="Core\HandLoad.h" />
+    <ClCompile Include="Core\HandLoad.cpp" />
+    <ClInclude Include="Core\HandLevels.h" />
+    <ClCompile Include="Core\HandLevels.cpp" />
     <ClInclude Include="Core\StyleDifficulty.h" />
     <ClCompile Include="Core\StyleDifficulty.cpp" />
     <ClInclude Include="Core\GoalDifficulty.h" />

@@ -1,5 +1,6 @@
 #pragma once
 #include "StyleDifficulty.h"
+#include <cstddef>
 #include <span>
 #include <vector>
 
@@ -34,11 +35,25 @@ namespace rhythm_difficulty
     // The chance that a player of `skill` fails a hit of `difficulty`; 0 for a hit without difficulty.
     [[nodiscard]] double FailChance(double difficulty, double skill, const GoalParameters &parameters);
 
+    // What the hits of a chart ask of any skill: every goal is worked out from them, so they are made once.
+    struct HitLoads
+    {
+        // The highest difficulty; 0 without hits or when no hit has one.
+        double hardest{};
+        // (difficulty / hardest)^steepness of every hit that has a difficulty. Against the hardest they stay small.
+        std::vector<double> loads;
+        // All hits, those without a difficulty too.
+        std::size_t count{};
+    };
+    [[nodiscard]] HitLoads LoadsOf(std::span<const double> difficulties, const GoalParameters &parameters);
+
     // The lowest skill that reaches a goal half of the time, from the difficulties of the hits in their order.
     // 0 without hits or when no hit has a difficulty. The parameters must be usable.
     // No hit is failed: the more hits near the hardest one, the higher.
+    [[nodiscard]] double SkillToHitAll(const HitLoads &hits, const GoalParameters &parameters);
     [[nodiscard]] double SkillToHitAll(std::span<const double> difficulties, const GoalParameters &parameters);
     // The hits failed on average are no more than 1 - accuracyShare of all.
+    [[nodiscard]] double SkillForAccuracy(const HitLoads &hits, const GoalParameters &parameters);
     [[nodiscard]] double SkillForAccuracy(std::span<const double> difficulties, const GoalParameters &parameters);
     // The gauge, fed each hit's chance of failing, ends at gaugePass or more: hard hits at the end of a chart
     // weigh more than at its start, where the gauge is empty anyway.

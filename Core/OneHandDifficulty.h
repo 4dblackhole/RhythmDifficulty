@@ -1,5 +1,6 @@
 #pragma once
 #include "DifficultyInput.h"
+#include "LoadCurve.h"
 #include "OneHandParameters.h"
 #include <stop_token>
 #include <cstddef>
@@ -71,6 +72,8 @@ namespace rhythm_difficulty
         std::optional<int> finger;
         // Set for a double stroke: it takes this many times the jack of the gap to the hand's motion before it.
         std::optional<double> strokeWeight;
+
+        bool operator==(const HandMotion &) const = default;
     };
 
     // The share of the gap between two hits that the mash window closes when both move toward each other, 0 to 1.
@@ -99,6 +102,13 @@ namespace rhythm_difficulty
     [[nodiscard]] std::vector<double> MeasureMotions(const std::vector<HandMotion> &motions,
                                                      const OneHandParameters &parameters,
                                                      const std::stop_token &stop = {});
+    // The same with the graphs of `parameters` already made, for whoever measures more than one hand.
+    [[nodiscard]] std::vector<double> MeasureMotions(const std::vector<HandMotion> &motions,
+                                                     const OneHandParameters &parameters, const HandCurves &curves,
+                                                     const std::stop_token &stop);
+
+    // Every don and kat of the chart (big ones as one hit), not measured yet. Rolls and balloons are left out.
+    [[nodiscard]] std::vector<OneHandNote> HitsOf(const ChartInput &chart);
 
     // Measures every don and kat (big ones as one hit). Rolls and balloons are left out.
     // `parameters` must be usable (AreUsable).

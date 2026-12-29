@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <utility>
 
 namespace rhythm_difficulty
 {
@@ -14,6 +15,7 @@ namespace rhythm_difficulty
             const std::vector<OneHandNote> &hits;
             const Tempo &tempo;
             const StyleInput &input;
+            HandLevels &hands;
         };
 
         // Fills the level of every hit of `hand`: the hand's hits measured as one hand playing only them.
@@ -30,7 +32,7 @@ namespace rhythm_difficulty
                 motions.push_back({.time = hits[index].time, .finger = notes[index].finger});
                 hitIndices.push_back(index);
             }
-            const auto levels = MeasureMotions(motions, oneHand, played.input.stop);
+            const auto &levels = played.hands.Of(std::move(motions), oneHand, played.input.stop);
             const double slower = hand == OffHand ? oneHand.offHandFactor : 1.0;
             for (std::size_t index = 0; index < hitIndices.size(); ++index)
                 notes[hitIndices[index]].handLevel = levels[index] / slower;
@@ -78,9 +80,9 @@ namespace rhythm_difficulty
                 motions.push_back(MotionOf(hits, stroke.hits, rules));
                 ranges.push_back(stroke.hits);
             }
-            const auto levels = MeasureMotions(motions, rules.oneHand, played.input.stop);
+            const auto &levels = played.hands.Of(std::move(motions), rules.oneHand, played.input.stop);
             const double slower = hand == OffHand ? rules.oneHand.offHandFactor : 1.0;
-            for (std::size_t motion = 0; motion < motions.size(); ++motion)
+            for (std::size_t motion = 0; motion < ranges.size(); ++motion)
             {
                 for (std::size_t index = ranges[motion].first; index < ranges[motion].first + ranges[motion].count; ++index)
                     notes[index].handLevel = levels[motion] / slower;
@@ -282,38 +284,31 @@ namespace rhythm_difficulty
 
     namespace
     {
-        // The chart played without buzzing, with both hands' physical lines.
-        std::vector<StyleNote> PlainNotes(const StyleInput &input, const PlayStyle &style)
+        // Fills both hands' physical lines.
+        void FillHandLines(std::vector<StyleNote> &notes, const StyleInput &input)
         {
-            auto notes = PlayedNotes({input.hits, input.tempo, input}, style);
             for (int hand = 0; hand < HandCount; ++hand)
                 FillHandLine(notes, input, hand);
+        }
+
+        // The chart played without buzzing, with both hands' physical lines.
+        std::vector<StyleNote> PlainNotes(const StyleInput &input, const PlayStyle &style, HandLevels &hands)
+        {
+            auto notes = PlayedNotes({input.hits, input.tempo, input, hands}, style);
+            FillHandLines(notes, input);
             return notes;
         }
 
-        // The chart played with the motions of `buzzes`, with both hands' physical lines: the hands are settled and
+        // The chart played with the motions of `play`, with both hands' physical lines: the hands are settled and
         // measured on the first hits of the motions alone, and the other hits of a motion go with their first.
-        std::vector<StyleNote> AllBuzzedNotes(const StyleInput &input, const PlayStyle &style, const BuzzPlan &buzzes)
+        std::vector<StyleNote> AllBuzzedNotes(const StyleInput &input, const PlayStyle &style, const BuzzedPlay &play,
+                                              HandLevels &hands)
         {
-            std::vector<OneHandNote> leaders;
-            std::vector<std::size_t> places(input.hits.size());
-            for (std::size_t index = 0; index < input.hits.size(); ++index)
-            {
-                if (buzzes.leaders[index] != index)
-                {
-                    places[index] = places[buzzes.leaders[index]];
-                    continue;
-                }
-                places[index] = leaders.size();
-                leaders.push_back(input.hits[index]);
-            }
-            const auto tempo = ReadTempo(leaders, input.parameters.tempo, input.tempo.sameGapRatio);
-            const auto played = PlayedNotes({leaders, tempo, input}, style);
+            const auto played = PlayedNotes({play.leaders, play.tempo, input, hands}, style);
             std::vector<StyleNote> notes(input.hits.size());
             for (std::size_t index = 0; index < notes.size(); ++index)
-                notes[index] = played[places[index]];
-            for (int hand = 0; hand < HandCount; ++hand)
-                FillHandLine(notes, input, hand);
+                notes[index] = played[play.places[index]];
+            FillHandLines(notes, input);
             return notes;
         }
 
@@ -334,43 +329,90 @@ namespace rhythm_difficulty
             return shares;
         }
 
-        // The chart played with the motions of `buzzes` as far as the buzz counts at every hit: the physical values
-        // lie that share of the way from the chart played without buzzing to the chart played all buzzed. A hit
-        // where none of it counts is the hit played without buzzing.
-        std::vector<StyleNote> BuzzedNotes(const StyleInput &input, const PlayStyle &style, const BuzzPlan &buzzes)
+        // The chart played with the motions of `play` as far as the buzz counts at every hit: the physical values
+        // lie that share of the way from `notes`, the chart played without buzzing, to the chart played all buzzed. A
+        // hit where none of it counts is the hit played without buzzing.
+        std::vector<StyleNote> BuzzedNotes(std::vector<StyleNote> notes, const StyleInput &input, const PlayStyle &style,
+                                           const BuzzedPlay &play, HandLevels &hands)
         {
-            auto notes = PlainNotes(input, style);
-            const auto buzzed = AllBuzzedNotes(input, style, buzzes);
-            const auto shares = SharesOf(buzzes);
+            const auto buzzed = AllBuzzedNotes(input, style, play, hands);
             for (std::size_t index = 0; index < notes.size(); ++index)
             {
-                const double share = shares[index];
+                const double share = play.shares[index];
                 if (share <= 0.0)
                     continue;
                 const auto plain = notes[index];
                 notes[index] = buzzed[index];
                 notes[index].handLevel = std::lerp(plain.handLevel, buzzed[index].handLevel, share);
                 for (std::size_t hand = 0; hand < plain.handLevels.size(); ++hand)
-                    notes[index].handLevels[hand] = std::lerp(plain.handLevels[hand], buzzed[index].handLevels[hand], share);
+                    notes[index].handLevels[hand] =
+                        std::lerp(plain.handLevels[hand], buzzed[index].handLevels[hand], share);
             }
             return notes;
         }
 
-        StyleResult MeasureWith(const StyleInput &input, const PlayStyle &style, const BuzzPlan &buzzes)
+        // Double strokes take the fast notes two at a time; they are not buzzed on top of that.
+        bool IsBuzzed(const PlayStyle &style, const BuzzedPlay &play)
         {
-            StyleResult result{.name = style.name};
-            // Double strokes take the fast notes two at a time; they are not buzzed on top of that.
-            const bool buzzed = buzzes.buzzes && !style.doubleStrokes;
-            result.notes = buzzed ? BuzzedNotes(input, style, buzzes) : PlainNotes(input, style);
+            return play.buzzes && !style.doubleStrokes;
+        }
+
+        // The result of `style` from its notes, whose hands and physical lines must be there.
+        StyleResult ResultOf(std::vector<StyleNote> notes, const StyleInput &input, const PlayStyle &style)
+        {
+            StyleResult result{.name = style.name, .notes = std::move(notes)};
             FillReadingSpeeds(result.notes, input);
             FillDifficulties(result, input);
             return result;
         }
+
+        StyleResult MeasureWith(const StyleInput &input, const PlayStyle &style, const BuzzedPlay &play,
+                                HandLevels &hands)
+        {
+            auto notes = PlainNotes(input, style, hands);
+            if (IsBuzzed(style, play))
+                notes = BuzzedNotes(std::move(notes), input, style, play, hands);
+            return ResultOf(std::move(notes), input, style);
+        }
     } // namespace
+
+    BuzzedPlay PlanBuzzedPlay(const StyleInput &input)
+    {
+        const auto plan = PlanBuzzes(input.hits, input.tempo, input.buzz);
+        BuzzedPlay play{.buzzes = plan.buzzes};
+        if (!play.buzzes)
+            return play;
+        play.places.resize(input.hits.size());
+        for (std::size_t index = 0; index < input.hits.size(); ++index)
+        {
+            if (plan.leaders[index] != index)
+            {
+                play.places[index] = play.places[plan.leaders[index]];
+                continue;
+            }
+            play.places[index] = play.leaders.size();
+            play.leaders.push_back(input.hits[index]);
+        }
+        play.tempo = ReadTempo(play.leaders, input.parameters.tempo, input.tempo.sameGapRatio);
+        play.shares = SharesOf(plan);
+        return play;
+    }
+
+    LooseStyle MeasureLoosely(const StyleInput &input, const PlayStyle &style, const BuzzedPlay &play, HandLevels &hands)
+    {
+        auto notes = PlainNotes(input, style, hands);
+        LooseStyle loose;
+        if (IsBuzzed(style, play))
+            loose.buzzed = ResultOf(BuzzedNotes(notes, input, style, play, hands), input, style);
+        loose.plain = ResultOf(std::move(notes), input, style);
+        return loose;
+    }
 
     StyleResult MeasureStyle(const StyleInput &input, const PlayStyle &style)
     {
-        return MeasureWith(input, style, PlanBuzzes(input.hits, input.tempo, input.buzz));
+        const HandCurves curves(input.oneHand);
+        HandLevels hands(curves);
+        return MeasureWith(input, style, PlanBuzzedPlay(input), hands);
     }
 
     double ValueExceededBy(const StyleResult &result, double StyleNote::*value, double share)
@@ -390,13 +432,15 @@ namespace rhythm_difficulty
 
     std::vector<StyleResult> MeasureStyles(const StyleInput &input)
     {
-        const auto buzzes = PlanBuzzes(input.hits, input.tempo, input.buzz);
+        const auto play = PlanBuzzedPlay(input);
+        const HandCurves curves(input.oneHand);
+        HandLevels hands(curves);
         std::vector<StyleResult> results;
         for (const auto &style : PlayStyles())
         {
             if (input.stop.stop_requested())
                 break;
-            results.push_back(MeasureWith(input, style, buzzes));
+            results.push_back(MeasureWith(input, style, play, hands));
         }
         return results;
     }

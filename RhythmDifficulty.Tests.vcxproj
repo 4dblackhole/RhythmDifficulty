@@ -15,7 +15,9 @@
     <ClCompile Include="Tests\ReadingTests.cpp" />
     <ClInclude Include="Tests\ReadingTests.h" />
     <ClCompile Include="Tests\StyleTests.cpp" />
+    <ClCompile Include="Tests\HandLoadTests.cpp" />
     <ClCompile Include="Tests\StrokeTests.cpp" />
+    <ClInclude Include="Tests\HandLoadTests.h" />
     <ClInclude Include="Tests\StrokeTests.h" />
     <ClInclude Include="Tests\StyleTests.h" />
     <ClInclude Include="Tests\TestSupport.h" />

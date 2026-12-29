@@ -5,6 +5,7 @@
 #include "Version.h"
 #include "ParameterFile.h"
 #include "OsuChartReader.h"
+#include <array>
 #include <chrono>
 #include <stop_token>
 #include <thread>
@@ -81,6 +82,35 @@ namespace
         fewer.evenCount = 10.0;
         CheckNear(SkillToHitAll(Flat(10, 300.0), fewer), 300.0, 1e-9, "Another even count");
     }
+    // Whatever the hits are, a player of the skill fails as many of them on average as the accuracy allows.
+    void TheSkillFailsWhatTheAccuracyAllows()
+    {
+        std::vector<double> spread, mostlyNothing(200, 0.0);
+        for (int hit = 0; hit < 1500; ++hit)
+            spread.push_back(20.0 + 0.3 * (hit * 7919 % 1500));
+        for (int hit = 0; hit < 40; ++hit)
+            mostlyNothing[static_cast<std::size_t>(hit) * 5] = 100.0 + hit;
+        const std::vector<double> flat = Flat(1000, 300.0);
+        const std::vector<double> parted = TwoParts(995, 150.0, 5, 600.0, false);
+        const std::array charts{&std::as_const(spread), &std::as_const(mostlyNothing), &flat, &parted};
+        for (const double share : {0.99, 0.96, 0.90, 0.85})
+        {
+            GoalParameters parameters;
+            parameters.accuracyShare = share;
+            for (const auto *hits : charts)
+            {
+                const double skill = SkillForAccuracy(*hits, parameters);
+                double failed = 0.0;
+                for (const double difficulty : *hits)
+                    failed += FailChance(difficulty, skill, parameters);
+                CheckNear(failed / static_cast<double>(hits->size()), 1.0 - share, 1e-9, "The share that is failed");
+            }
+        }
+        GoalParameters loose;
+        loose.accuracyShare = 0.85;
+        CheckNear(SkillForAccuracy(TwoParts(95, 0.0, 5, 600.0, false), loose), 0.0, 1e-12, "All that can be failed may be");
+    }
+
 
     // 99%: a few hits far over one's skill may be failed, so they do not count; a hundredth of the hits is the limit.
     void TheAccuracyGoalLeavesOutAFewHardHits()
@@ -98,6 +128,7 @@ namespace
         GoalParameters loose;
         loose.accuracyShare = 0.95;
         Check(SkillForAccuracy(TwoParts(980, 150.0, 20, 600.0, false), loose) < 200.0, "95% leaves out twenty.");
+        TheSkillFailsWhatTheAccuracyAllows();
     }
 
     // The clear: the game's gauge starts empty, gains 120 over the chart and loses 9 times a hit's gain per failed
