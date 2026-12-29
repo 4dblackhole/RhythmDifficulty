@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <numeric>
 
 namespace rhythm_difficulty
 {
@@ -21,6 +22,9 @@ namespace rhythm_difficulty
         constexpr int MostDoublings = 64;
         constexpr int Halvings = 50;
         constexpr double BoundGrowth = 2.0;
+        // The steps toward an accuracy: most need about ten. They end when one moves less than the settled share.
+        constexpr int MostSteps = 200;
+        constexpr double SettledShare = 1e-15;
 
         double Hardest(std::span<const double> difficulties)
         {
@@ -50,14 +54,6 @@ namespace rhythm_difficulty
                     low = middle;
             }
             return high;
-        }
-
-        double FailedShare(std::span<const double> difficulties, double skill, const GoalParameters &parameters)
-        {
-            double failed = 0.0;
-            for (const double difficulty : difficulties)
-                failed += FailChance(difficulty, skill, parameters);
-            return failed / static_cast<double>(difficulties.size());
         }
 
         double GaugeAtTheEnd(std::span<const double> difficulties, double skill, const GoalParameters &parameters)
@@ -93,25 +89,62 @@ namespace rhythm_difficulty
         return 1.0 - std::exp(-std::numbers::ln2 / parameters.evenCount * load);
     }
 
-    double SkillToHitAll(std::span<const double> difficulties, const GoalParameters &parameters)
+    HitLoads LoadsOf(std::span<const double> difficulties, const GoalParameters &parameters)
+    {
+        HitLoads hits{.hardest = Hardest(difficulties), .count = difficulties.size()};
+        for (const double difficulty : difficulties)
+        {
+            if (difficulty > 0.0)
+                hits.loads.push_back(std::pow(difficulty / hits.hardest, parameters.steepness));
+        }
+        return hits;
+    }
+
+    double SkillToHitAll(const HitLoads &hits, const GoalParameters &parameters)
     {
         // Every hit is hit with the chance exp(-(ln 2 / evenCount) * (d / L)^steepness), so all are hit half of
-        // the time where the loads add up to evenCount. The loads are taken against the hardest hit to stay small.
-        const double hardest = Hardest(difficulties);
-        if (hardest <= 0.0)
+        // the time where the loads add up to evenCount.
+        if (hits.loads.empty())
             return 0.0;
-        double loads = 0.0;
-        for (const double difficulty : difficulties)
-            loads += std::pow(std::max(difficulty, 0.0) / hardest, parameters.steepness);
-        return hardest * std::pow(loads / parameters.evenCount, 1.0 / parameters.steepness);
+        const double loads = std::accumulate(hits.loads.begin(), hits.loads.end(), 0.0);
+        return hits.hardest * std::pow(loads / parameters.evenCount, 1.0 / parameters.steepness);
+    }
+
+    double SkillForAccuracy(const HitLoads &hits, const GoalParameters &parameters)
+    {
+        const double allowed = (1.0 - parameters.accuracyShare) * static_cast<double>(hits.count);
+        // All of them may be failed: no skill is asked for.
+        if (static_cast<double>(hits.loads.size()) <= allowed)
+            return 0.0;
+        // A hit is failed with the chance 1 - exp(-load * scale), where the scale is ln 2 / evenCount times
+        // (hardest / skill)^steepness. The hits failed rise with the scale and ever more slowly, so a step along the
+        // slope from below never goes past the scale where they are as many as allowed.
+        double scale = 0.0;
+        for (int step = 0; step < MostSteps; ++step)
+        {
+            double failed = 0.0, slope = 0.0;
+            for (const double load : hits.loads)
+            {
+                const double hit = std::exp(-load * scale);
+                failed += 1.0 - hit;
+                slope += load * hit;
+            }
+            const double next = scale + (allowed - failed) / slope;
+            if (next <= scale * (1.0 + SettledShare))
+                break;
+            scale = next;
+        }
+        return hits.hardest * std::pow(std::numbers::ln2 / (parameters.evenCount * scale), 1.0 / parameters.steepness);
+    }
+
+    double SkillToHitAll(std::span<const double> difficulties, const GoalParameters &parameters)
+    {
+        return SkillToHitAll(LoadsOf(difficulties, parameters), parameters);
     }
 
     double SkillForAccuracy(std::span<const double> difficulties, const GoalParameters &parameters)
     {
-        const double allowed = 1.0 - parameters.accuracyShare;
-        return LowestSkill(Hardest(difficulties), [&](double skill) {
-            return FailedShare(difficulties, skill, parameters) <= allowed;
-        });
+        return SkillForAccuracy(LoadsOf(difficulties, parameters), parameters);
     }
 
     double SkillToClear(std::span<const double> difficulties, const GoalParameters &parameters)

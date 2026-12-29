@@ -1,10 +1,13 @@
 #pragma once
 #include "DoubleStrokes.h"
+#include "HandLevels.h"
 #include "OneHandDifficulty.h"
 #include "PlayStyle.h"
 #include "MonoBuzz.h"
 #include "ReadingDifficulty.h"
 #include <array>
+#include <cstddef>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -93,7 +96,7 @@ namespace rhythm_difficulty
         double meanDifficulty{};
     };
 
-    // What measuring a way of playing needs: the hits MeasureOneHand made, their reading and their tempo.
+    // What measuring a way of playing needs: the hits of the chart (HitsOf), their reading and their tempo.
     struct StyleInput
     {
         const std::vector<OneHandNote> &hits;
@@ -110,6 +113,31 @@ namespace rhythm_difficulty
         // fewer of them, and whoever passed the token must look at it before using any.
         std::stop_token stop{};
     };
+
+    // The chart as it is hit when buzzed, the same for every way of playing. Empty but for `buzzes` when nothing is.
+    struct BuzzedPlay
+    {
+        // True when some hits are buzzed.
+        bool buzzes{};
+        // The first hits of the motions, the hits' places among them, and the tempo they are played at.
+        std::vector<OneHandNote> leaders;
+        std::vector<std::size_t> places;
+        Tempo tempo;
+        // For every hit how much of the buzz counts there, 0 to 1.
+        std::vector<double> shares;
+    };
+    // What `input.buzz` lets be buzzed.
+    [[nodiscard]] BuzzedPlay PlanBuzzedPlay(const StyleInput &input);
+
+    // One way of playing measured without buzzing, and with it where that is another play.
+    struct LooseStyle
+    {
+        StyleResult plain;
+        std::optional<StyleResult> buzzed;
+    };
+    // `play` must be that of `input`, and `hands` made with the graphs of its one-hand numbers.
+    [[nodiscard]] LooseStyle MeasureLoosely(const StyleInput &input, const PlayStyle &style, const BuzzedPlay &play,
+                                            HandLevels &hands);
 
     // The parameters of `input` must be usable.
     [[nodiscard]] StyleResult MeasureStyle(const StyleInput &input, const PlayStyle &style);
